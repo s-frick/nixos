@@ -7,13 +7,13 @@
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
 
     home-manager = {
-      url = "github:nix-community/home-manager";
+      # ponytail: master bis release-26.11 upstream existiert, dann zurück auf release-26.11
+      url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     mangowc = {
-      # ponytail: gepinnt, neuere Revs haben die Config-Syntax umbenannt (tagrule, gappih, …). Pin raus nach Config-Migration.
-      url = "github:DreamMaoMao/mangowc/fa9a08779896ca67bded9a12ca585c8517e78af4";
+      url = "github:DreamMaoMao/mangowc";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

@@ -15,6 +15,15 @@ let
     ${pkgs.grim}/bin/grim -g "$geometry" "$file"
     ${pkgs.libnotify}/bin/notify-send "Screenshot gespeichert" "$file" || true
   '';
+  # Schaltet durch die übergebenen Layouts; aktuelles Layout nicht in der Liste -> erstes.
+  cycleLayout = pkgs.writeShellScriptBin "mango-cycle-layout" ''
+    cur=$(${pkgs.jq}/bin/jq -rn \
+      --argjson m "$(mmsg get all-monitors)" --argjson l "$(mmsg get layouts)" \
+      '($m.monitors[] | select(.active).layout_symbol) as $s | $l.layouts[] | select(.symbol == $s).name')
+    next=$1
+    while [ $# -gt 1 ]; do [ "$1" = "$cur" ] && next=$2 && break; shift; done
+    mmsg dispatch "setlayout,$next"
+  '';
 in
 {
   options.desktop.mango = {
@@ -95,6 +104,7 @@ in
       grim
       slurp
       screenshotRegion
+      cycleLayout
 
       wget
       kitty
@@ -120,7 +130,12 @@ in
       ({ ... }: {
         wayland.windowManager.mango = {
           enable = true;
-          settings = ''
+          extraConfig = ''
+                    # DMS-eigene Layer-/Window-Rules (generiert). Steht oben, damit
+                    # Nix-Werte weiter unten (gaps, border) gewinnen.
+                    source_optional=./dms/layout.conf
+                    source_optional=./dms/windowrules.conf
+
                     # Window effect
                     blur=1
                     blur_layer=0
@@ -139,7 +154,7 @@ in
                     shadows_blur = 15
                     shadows_position_x = 0
                     shadows_position_y = 0
-                    shadowscolor= 0x0000ff
+                    shadows_color= 0x0000ff
   
                     border_radius=16
                     no_radius_when_single=0
@@ -157,8 +172,8 @@ in
                     tag_animation_direction=1
                     zoom_initial_ratio=0.3
                     zoom_end_ratio=0.8
-                    fadein_begin_opacity=0.5
-                    fadeout_begin_opacity=0.85
+                    fade_in_begin_opacity=0.5
+                    fade_out_begin_opacity=0.85
                     animation_duration_move=500
                     animation_duration_open=400
                     animation_duration_tag=350
@@ -170,34 +185,24 @@ in
                     animation_curve_close=0.08,0.92,0,1
                     animation_curve_focus=0.46,1.0,0.29,1
   
-                    # Scroller Layout Setting
-                    scroller_structs=20
-                    scroller_default_proportion=0.66
-                    scroller_focus_center=0
-                    scroller_prefer_center=0
-                    edge_scroller_pointer_focus=1
-                    scroller_default_proportion_single=0.66
-                    scroller_proportion_preset=0.33,0.5,0.66,0.8,1.0
-  
                     # Master-Stack Layout Setting
                     new_is_master=1
-                    default_mfact=0.65
-                    default_nmaster=1
-                    smartgaps=0
+                    default_master_factor=0.65
+                    default_master_count=1
+                    smart_gaps=0
   
                     # Overview Setting
                     hotarea_size=10
                     enable_hotarea=1
-                    ov_tab_mode=0
-                    overviewgappi=5
-                    overviewgappo=30
+                    overview_gap_inner=5
+                    overview_gap_outer=30
   
                     # Misc
                     no_border_when_single=0
                     axis_bind_apply_timeout=100
                     focus_on_activate=1
-                    sloppyfocus=1
-                    warpcursor=1
+                    sloppy_focus=1
+                    warp_cursor=1
                     focus_cross_monitor=0
                     focus_cross_tag=0
                     enable_floating_snap=0
@@ -208,7 +213,7 @@ in
                     # keyboard
                     repeat_rate=25
                     repeat_delay=600
-                    numlockon=0
+                    numlock_on=0
                     xkb_rules_layout=us,de
                     xkb_rules_options=grp:win_space_toggle
   
@@ -219,9 +224,9 @@ in
                     tap_and_drag=1
                     drag_lock=1
                     trackpad_natural_scrolling=0
-                    disable_while_typing=1
-                    left_handed=0
-                    middle_button_emulation=0
+                    trackpad_disable_while_typing=1
+                    trackpad_left_handed=0
+                    trackpad_middle_button_emulation=0
                     swipe_min_threshold=1
   
                     # mouse
@@ -229,34 +234,36 @@ in
                     mouse_natural_scrolling=0
   
                     # Appearance - Catppuccin inspired colors
-                    gappih=5
-                    gappiv=5
-                    gappoh=10
-                    gappov=10
+                    gap_inner_horizontal=5
+                    gap_inner_vertical=5
+                    gap_outer_horizontal=10
+                    gap_outer_vertical=10
                     scratchpad_width_ratio=0.8
                     scratchpad_height_ratio=0.9
-                    borderpx=4
-                    rootcolor=0x1e1e2eff
-                    bordercolor=0x313244ff
-                    focuscolor=0x89b4faff
-                    maximizescreencolor=0x45475aff
-                    urgentcolor=0xf38ba8ff
-                    scratchpadcolor=0x585b70ff
-                    globalcolor=0xb4befe
-                    overlaycolor=0xa6adc8ff
+                    border_px=4
+                    root_color=0x1e1e2eff
+                    border_color=0x313244ff
+                    focus_color=0x89b4faff
+                    maximized_screen_color=0x45475aff
+                    urgent_color=0xf38ba8ff
+                    scratchpad_color=0x585b70ff
+                    global_color=0xb4befe
+                    overlay_color=0xa6adc8ff
+                    # Matugen-Farben aus DMS überschreiben die statischen Fallbacks oben
+                    source_optional=./dms/colors.conf
   
                     # layout support:
-                    # tile,scroller,grid,deck,monocle,center_tile,vertical_tile,vertical_scroller
-                    tagrule=id:1,layout_name:vertical_scroller
-                    tagrule=id:2,layout_name:scroller
-                    tagrule=id:3,layout_name:scroller
-                    tagrule=id:4,layout_name:scroller
-                    tagrule=id:5,layout_name:scroller
+                    # genutzt: tile,right_tile,center_tile,grid,monocle
+                    tag_rule=id:1,layout_name:tile
+                    tag_rule=id:2,layout_name:tile
+                    tag_rule=id:3,layout_name:tile
+                    tag_rule=id:4,layout_name:tile
+                    tag_rule=id:5,layout_name:tile
   
-                    tagrule=id:6,monitor_name:DVI-D-1,layout_name:tile
-                    tagrule=id:7,monitor_name:DVI-D-1,layout_name:tile
-                    tagrule=id:8,monitor_name:DVI-D-1,layout_name:tile
-                    tagrule=id:9,monitor_name:DVI-D-1,layout_name:tile
+                    tag_rule=id:6,monitor_name:DVI-D-1,layout_name:tile
+                    tag_rule=id:7,monitor_name:DVI-D-1,layout_name:tile
+                    tag_rule=id:8,monitor_name:DVI-D-1,layout_name:tile
+                    tag_rule=id:9,monitor_name:DVI-D-1,layout_name:tile
   
                     # Key Bindings
                     # key name refer to `xev` or `wev` command output,
@@ -304,17 +311,12 @@ in
                     bind=SUPER,i,minimized
                     bind=SUPER+SHIFT,I,restore_minimized
   
-                    # scroller layout
-                    bind=SUPER,minus,set_proportion,0.5
-                    bind=SUPER,plus,set_proportion,0.8
-                    bind=SUPER,equal,switch_proportion_preset
-  
-                    # switch layout
-                    bind=SUPER,g,switch_layout
-                    bind=SUPER,s,setlayout,scroller
-                    bind=SUPER,v,setlayout,vertical_scroller
+                    # switch layout: t/g schalten durch Gruppen, c/v/s setzen direkt
+                    bind=SUPER,t,spawn,mango-cycle-layout tile right_tile center_tile
+                    bind=SUPER,g,spawn,mango-cycle-layout grid monocle
                     bind=SUPER,c,setlayout,center_tile
-                    bind=SUPER,t,setlayout,tile
+                    bind=SUPER,v,setlayout,tile
+                    bind=SUPER,s,setlayout,grid
   
                     # tag switch
                     bind=SUPER,Left,viewtoleft,0
@@ -424,8 +426,6 @@ in
                       systemctl --user restart xdg-desktop-portal.service || true
                     fi
                     
-                    # DankMaterialShell starten
-                    dms run -d
           '';
         };
 

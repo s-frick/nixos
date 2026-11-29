@@ -85,6 +85,7 @@
       "/var/lib/NetworkManager"
       "/var/lib/systemd/coredump"
       "/var/lib/containers" # Podman
+      "/var/lib/dms-greeter" # Greeter merkt sich letzten User/Session (memory.json)
     ];
 
     files = [
@@ -115,8 +116,8 @@
         # ponytail: Zen-Profilpfad je nach Version ~/.zen oder XDG ~/.config/zen; beide persistiert, ungenutzten später raus
         ".zen" # Zen browser profile
         ".config/zen" # Zen browser profile (XDG)
-        ".config/DankMaterialShell" # DMS config
-        ".local/state/DankMaterialShell" # DMS state
+        ".config/dms" # DMS config (bis 2.1: .config/DankMaterialShell)
+        ".local/state/dms" # DMS state (bis 2.1: .local/state/DankMaterialShell)
         ".config/lazygit" # Lazygit config
         ".local/state/lazygit" # Lazygit state
         ".config/obs-studio" # OBS profiles (created on first use)
