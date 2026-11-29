@@ -121,6 +121,11 @@ in
       enable = true;
       compositor.name = "mango";
       configHome = "/home/sebi";
+      # Ohne eigene Config sucht mango /etc/mango/config.toml und zeigt im Greeter einen Fehler
+      compositor.customConfig = ''
+        xkb_rules_layout=us,de
+        xkb_rules_options=grp:win_space_toggle
+      '';
     };
 
     home-manager.users.sebi.imports = [
