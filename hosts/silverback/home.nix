@@ -9,6 +9,8 @@
     zed-editor-fhs
   ];
 
+  my.graft.enable = true;
+
   xdg.configFile."kitty/kitty.conf".text = ''
     include ./dank-tabs.conf
     include ./dank-theme.conf

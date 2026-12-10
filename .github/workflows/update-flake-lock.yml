@@ -1,10 +1,10 @@
 name: update-flake-lock
-# Wöchentlich: Lock bumpen, alle Hosts bauen, bei grünem Build direkt auf main pushen.
+# Mo/Mi/Fr: Lock bumpen, alle Hosts bauen, bei grünem Build direkt auf main pushen.
 # Kein PR → kein PAT nötig (GITHUB_TOKEN-PRs triggern keine CI). Roter Build = kein Push.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 3 * * 5" # freitags 03:00 UTC
+    - cron: "30 0 * * 1,3,5" # Mo/Mi/Fr 00:30 UTC, vor dem Upgrade-Lauf um 04:00 Berliner Zeit
 permissions:
   contents: write
 jobs:
