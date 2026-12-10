@@ -50,6 +50,16 @@
         fi
         echo "$new" > $s/system
         title="NixOS-Upgrade erfolgreich"; urg=normal
+        # Laufender Kernel (booted) weicht vom aktiven System ab: bei jedem Lauf
+        # melden, bis neu gestartet wurde. initrd bewusst nicht: ändert sich oft
+        # und wirkt ohnehin erst beim Booten.
+        kernel() { readlink -f "$1/kernel" "$1/kernel-modules"; }
+        kver() { basename "$1"/kernel-modules/lib/modules/*; }
+        if [ "$(kernel /run/booted-system)" != "$(kernel /run/current-system)" ]; then
+          reboot="Kernel $(kver /run/booted-system) -> $(kver /run/current-system)"
+          title="$title, Neustart nötig"; body="$reboot · $body"
+          printf '\nNeustart nötig: %s\n' "$reboot" >> $s/report.txt
+        fi
       fi
       printf '%s\n%s\n%s\n%s\n' "$id" "$urg" "$title" "$body" > $s/status.tmp
       mv $s/status.tmp $s/status
