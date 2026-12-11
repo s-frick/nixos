@@ -10,6 +10,7 @@
     ../nvim
     ../graft
     ../agentflow
+    ../herdr
   ];
 
   home.packages =
