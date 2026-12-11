@@ -3,13 +3,12 @@ let
   ponytail-src = pkgs.fetchFromGitHub {
     owner = "DietrichGebert";
     repo = "ponytail";
-    rev = "552acd5efd0aeae2583a12efe39373d2f076f25e";
-    hash = "sha256-w6qwghKJYH3D6tQ3xUO7TtPXhYWiilId0BIEQSaUkNg=";
+    rev = "14f133a35df6c6e629faaec19135c0aa79d05665";
+    hash = "sha256-d1sCTXWlJdKwUk5BwWA9oWDKb+MFMjPcEmYw3LActIA=";
   };
   skills = [ "ponytail" "ponytail-audit" "ponytail-debt" "ponytail-gain" "ponytail-help" "ponytail-review" ];
   claudeDir = "${config.home.homeDirectory}/.claude";
   hooksDir = "${claudeDir}/ponytail/hooks";
-  jq = lib.getExe pkgs.jq;
   addHook = import ../claude-hooks.nix { inherit pkgs lib; } hooksDir;
 in
 {
@@ -26,11 +25,6 @@ in
     if [ ! -f "$settings" ]; then
       echo '{}' > "$settings"
     fi
-
-    # Altlast: rtk-Hook entfernen (rtk-Modul wurde durch ponytail ersetzt).
-    # Kann raus, sobald fuji, silverback und wsl einmal geswitcht haben.
-    tmp=$(mktemp)
-    ${jq} 'if .hooks.PreToolUse then .hooks.PreToolUse |= map(select([.hooks[]?.command // ""] | any(contains("rtk hook claude")) | not)) else . end' "$settings" > "$tmp" && mv "$tmp" "$settings"
 
     ${addHook "SessionStart" "ponytail-activate.js"}
     ${addHook "SubagentStart" "ponytail-subagent.js"}
