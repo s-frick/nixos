@@ -29,6 +29,7 @@
       jq
       yq
       ranger
+      wl-clipboard # ranger yp/yd/yn, rbw --clipboard
     ]
     ++ lib.optionals config.my.rbw.enable [
       rbw
