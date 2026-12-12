@@ -121,6 +121,7 @@
         ".config/lazygit" # Lazygit config
         ".local/state/lazygit" # Lazygit state
         ".config/obs-studio" # OBS profiles (created on first use)
+        "Pictures/Wallpapers"
         ".local/share/color-schemes" # Matugen color schemes
         ".config/GIMP" # GIMP settings
         ".local/share/gegl-0.4" # GIMP/GEGL data
