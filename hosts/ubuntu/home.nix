@@ -51,5 +51,7 @@
     # (ExecStart=/home/sebi/.nix-profile/bin/dockerd --group docker)
     docker
     docker-compose
+    mongosh
+    mongodb-tools
   ];
 }
