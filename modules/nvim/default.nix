@@ -169,6 +169,7 @@ in
         friendly-snippets
         todo-comments-nvim
         markview-nvim
+        live-preview-nvim # markdown + mermaid preview in the browser
 
         nvim-dap-view
         nvim-dap-virtual-text

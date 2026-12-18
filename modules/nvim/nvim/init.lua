@@ -106,6 +106,10 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+-- Markdown preview in the browser (mermaid included). dynamic_root: serve the file's own
+-- directory, otherwise files outside cwd (agent output in /tmp) open as /nil.
+require("livepreview.config").set({ dynamic_root = true })
+
 -- LSP
 -- vim.lsp.set_log_level("ERROR")
 -- vim.lsp.handlers["window/logMessage"] = function() end
@@ -175,6 +179,9 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = "markdown",
   callback = function()
     require("todo-lists").setup()
+    -- browser preview incl. mermaid (live-preview.nvim), same keys as .mmd buffers
+    vim.keymap.set("n", "<leader>mp", "<cmd>LivePreview start<CR>", { buffer = true, desc = "Markdown Preview" })
+    vim.keymap.set("n", "<leader>mx", "<cmd>LivePreview close<CR>", { buffer = true, desc = "Markdown Stop Preview" })
   end,
 })
 
