@@ -72,9 +72,45 @@ in
       };
 
       config = {
-        common = { "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ]; };
+        # XDG_CURRENT_DESKTOP=wlroots, daher greift common und nicht mango-portals.conf
+        common = {
+          "org.freedesktop.impl.portal.ScreenCast" = [ "wlr" ];
+          "org.freedesktop.impl.portal.FileChooser" = [ "dfiles" ];
+        };
       };
     };
+
+    # Dateimanager (Dux Files)
+    programs.dux-files = {
+      enable = true;
+      # shortcut: dfiles (bis mind. 2.2.1) sucht den Socket unter dem alten Namen danksearch;
+      # raus, sobald upstream gefixt (Build bricht dann bei --replace-fail ab)
+      package = pkgs.dux-files.overrideAttrs (old: {
+        postPatch = old.postPatch + ''
+          substituteInPlace core/internal/search/index.go --replace-fail '"danksearch"' '"dsearch"'
+        '';
+      });
+      systemd.enable = true; # Daemon im Hintergrund, Fenster öffnen sofort
+      portal.enable = true; # Öffnen/Speichern-Dialoge
+    };
+    programs.dux-search.enable = true; # Suchindex für Dux Files
+    services.gvfs.enable = true; # Netzwerk-Shares (sftp, smb, webdav)
+    services.udisks2.enable = true; # USB-Sticks und Laufwerke
+    xdg.mime.defaultApplications = lib.genAttrs [
+      "inode/directory"
+      "x-scheme-handler/trash"
+      "x-scheme-handler/sftp"
+      "x-scheme-handler/smb"
+      "application/zip"
+      "application/x-tar"
+      "application/gzip"
+      "application/x-compressed-tar"
+      "application/x-bzip2-compressed-tar"
+      "application/x-xz-compressed-tar"
+      "application/x-zstd-compressed-tar"
+      "application/x-7z-compressed"
+      "application/vnd.rar"
+    ] (_: "dev.duxlabs.files.desktop");
 
     # Avoid startup races: xdg-desktop-portal-wlr must not be gated by
     # ConditionEnvironment=WAYLAND_DISPLAY because that variable may arrive
@@ -281,6 +317,7 @@ in
                     bind=SUPER,Return,spawn,kitty
                     bind=SUPER+SHIFT,f,spawn,zen-beta
                     bind=SUPER,d,spawn,dms ipc call spotlight open
+                    bind=SUPER,e,spawn,dfiles show
                     bind=SUPER+SHIFT,s,spawn,mango-screenshot-region
   
                     # monitor switch

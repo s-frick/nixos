@@ -118,6 +118,9 @@
         ".config/zen" # Zen browser profile (XDG)
         ".config/dms" # DMS config (bis 2.1: .config/DankMaterialShell)
         ".local/state/dms" # DMS state (bis 2.1: .local/state/DankMaterialShell)
+        ".config/dfiles" # Dux Files: Settings, Bookmarks, Server
+        ".local/state/dfiles" # Dux Files: Ansicht pro Ordner
+        ".cache/dsearch" # Dux Search: Index, sonst Neuaufbau nach jedem Boot
         ".config/lazygit" # Lazygit config
         ".local/state/lazygit" # Lazygit state
         ".config/obs-studio" # OBS profiles (created on first use)
