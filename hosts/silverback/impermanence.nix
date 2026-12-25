@@ -121,6 +121,7 @@
         ".config/dfiles" # Dux Files: Settings, Bookmarks, Server
         ".local/state/dfiles" # Dux Files: Ansicht pro Ordner
         ".cache/dsearch" # Dux Search: Index, sonst Neuaufbau nach jedem Boot
+        ".cache/dms" # DMS-Farben: müssen beim Login schon da sein, sonst startet dfiles ohne Theme
         ".config/lazygit" # Lazygit config
         ".local/state/lazygit" # Lazygit state
         ".config/obs-studio" # OBS profiles (created on first use)
