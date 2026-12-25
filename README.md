@@ -12,8 +12,11 @@ Multi-host NixOS + Home-Manager setup.
 
 ## Rebuild
 
+Host wird am Hostname erkannt (Ubuntu: Home-Manager, nur `switch`):
+
 ```bash
-sudo nixos-rebuild switch --flake .#silverback
+just switch   # sofort aktiv
+just boot     # aktiv ab nächstem Boot
 ```
 
 ## Impermanence (silverback)

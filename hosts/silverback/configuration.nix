@@ -46,7 +46,10 @@
   '';
   services.udev.packages = [ pkgs.openocd ];
   users.groups.plugdev = { };
-  users.users.sebi.extraGroups = [ "plugdev" ];
+  users.users.sebi.extraGroups = [
+    "plugdev"
+    "dialout"
+  ];
 
   # Fernzugriff nur per Key, kein root-Login (openFirewall oeffnet Port 22)
   services.openssh = {
