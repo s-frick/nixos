@@ -215,7 +215,12 @@
 
       rbw unlocked >/dev/null 2>&1 || rbw unlock
 
-      item=$(rbw list --fields name,user,id | fzf --delimiter '\t' --height 60% --border --layout=reverse --preview 'rbw get {3} --raw | yq -y "{name, folder, username: .data.username, uris: [.data.uris[]?.uri]} | del(.[] | select(. == null or . == []))" | bat --language yaml --style plain --color always' --preview-window=right,60%:wrap | cut -f3)
+      item=$(rbw list --fields name,user,id | fzf \
+        --delimiter '\t' --height 60% --border --layout=reverse \
+        --header 'enter: password, ctrl-y: username' \
+        --bind 'ctrl-y:transform-header(rbw get {3} --field username --clipboard >/dev/null 2>&1 && echo copied username: {2} || echo no username copied)' \
+        --preview 'rbw get {3} --raw | yq -y "{name, folder, username: .data.username, uris: [.data.uris[]?.uri]} | del(.[] | select(. == null or . == []))" | bat --language yaml --style plain --color always' \
+        --preview-window=right,60%:wrap | cut -f3)
 
       [ "$item" = "" ] && exit 1
 
