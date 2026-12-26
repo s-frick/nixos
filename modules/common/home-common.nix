@@ -215,7 +215,7 @@
 
       rbw unlocked >/dev/null 2>&1 || rbw unlock
 
-      item=$(rbw list --fields name,user,id | fzf --height 60% --border --layout=reverse --preview 'rbw get {3} --raw | grep -v password' --preview-window=right,60%:wrap | awk '{print $3}')
+      item=$(rbw list --fields name,user,id | fzf --delimiter '\t' --height 60% --border --layout=reverse --preview 'rbw get {3} --raw | jq -r ".name, .folder, .data.username, .data.uris[]?.uri | values"' --preview-window=right,60%:wrap | cut -f3)
 
       [ "$item" = "" ] && exit 1
 
