@@ -1,8 +1,10 @@
 opts=()
 smoke=false
 network=false
+codex=false
 while (($#)); do
   case "$1" in
+    --codex) codex=true ;;
     --network) network=true ;;
     --smoke) smoke=true ;;
     --dev-path)
@@ -19,13 +21,21 @@ while (($#)); do
         opts+=(-fw_cfg "name=opt/io.systemd.credentials/pi.path,string=$devpath")
       fi
       ;;
-    --help) echo "pi-microvm [--network] [--dev-path] PROJECT | --smoke"; exit ;;
+    --help) echo "pi-microvm [--network | --codex] [--dev-path] PROJECT | --smoke"; exit ;;
     -*) echo "Unknown flag: $1" >&2; exit 2 ;;
     *) break ;;
   esac
   shift
 done
 [[ -r /dev/kvm && -w /dev/kvm ]] || { echo "KVM required" >&2; exit 1; }
+if "$codex"; then
+  if "$network"; then echo "--codex and --network are exclusive" >&2; exit 2; fi
+  if "$smoke"; then codexProxy=$fixtureProxy; fi
+  opts+=(-netdev "user,id=codex,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:8080-cmd:$codexProxy"
+         -device "virtio-net-pci,netdev=codex"
+         -fw_cfg "name=opt/io.systemd.credentials/pi.codex,string=1")
+fi
+
 start_share() {
   local socket=$1 source=$2 pid
   shift 2

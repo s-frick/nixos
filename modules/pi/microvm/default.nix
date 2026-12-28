@@ -1,6 +1,9 @@
 { pkgs, inputs, system, workspaceFS ? false, storeFS ? false }:
 let
   pi = inputs.pi-nix.packages.${system}.default;
+  proxy = mode: pkgs.writeShellScript "pi-codex-forward" ''
+    exec ${pkgs.python3}/bin/python3 -I ${./codex.py} ${mode}
+  '';
   agent = pkgs.writeShellApplication {
     name = "pi-agent";
     runtimeInputs = [ pkgs.git pkgs.tmux pi ];
@@ -77,6 +80,34 @@ let
             if [[ -f "$args/pi.path" ]]; then
               export PATH="$PATH:$(cat "$args/pi.path")"
             fi
+            if [[ -f "$args/pi.codex" ]]; then
+              mkdir -p "$HOME/.pi/agent"
+              # Pi parses a JWT-shaped local placeholder before using its Codex transport.
+              echo '{"providers":{"openai-codex":{"baseUrl":"http://10.0.2.100:8080","apiKey":"guest.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiZ3Vlc3QifX0=.placeholder"}}}' > "$HOME/.pi/agent/models.json"
+              echo '{"transport":"sse","defaultProvider":"openai-codex","defaultModel":"gpt-6-sol"}' > "$HOME/.pi/agent/settings.json"
+              export PI_OFFLINE=1
+              if [[ -f "$args/pi.smoke" ]]; then
+                set -eu
+                for i in {1..30}; do
+                  if ${pkgs.iproute2}/bin/ip route get 10.0.2.100 >/dev/null 2>&1; then break; fi
+                  sleep 0.5
+                done
+                [[ -z "$(${pkgs.iproute2}/bin/ip route show default)" ]]
+                [[ ! -e "$HOME/.pi/agent/auth.json" ]]
+                target=http://10.0.2.100:8080
+                code=$(${pkgs.curl}/bin/curl -sS -m 5 -o /dev/null -w '%{http_code}' -X POST "$target/other")
+                [[ "$code" == 404 ]]
+                for n in 1 2; do
+                  pi --no-extensions --no-session --no-mcp -p hello > "result$n" &
+                done
+                wait
+                grep -qx PI_PROXY_OK result1
+                grep -qx PI_PROXY_OK result2
+                echo PI_PROXY_OK
+                echo pi-ok > output
+                exit
+              fi
+            fi
             if [[ -f "$args/pi.smoke" ]]; then
               set -eu
               [[ "$(id -u)" == 1000 && "$(pi --version)" == "${pi.version}" ]]
@@ -100,6 +131,8 @@ in
 pkgs.writeShellApplication {
   name = "pi-microvm";
   text = ''
+    codexProxy=${proxy "${pi}/bin/pi"}
+    fixtureProxy=${proxy "--fixture"}
     virtiofsd=${pkgs.virtiofsd}/bin/virtiofsd
     workspaceFS=${pkgs.lib.boolToString workspaceFS}
     storeFS=${pkgs.lib.boolToString storeFS}
