@@ -1,4 +1,4 @@
-{ pkgs, inputs, system }:
+{ pkgs, inputs, system, workspaceFS ? false, storeFS ? false }:
 let
   pi = inputs.pi-nix.packages.${system}.default;
   guest = inputs.nixpkgs.lib.nixosSystem {
@@ -17,12 +17,16 @@ let
             {
               source = "/nix/store";
               tag = "store";
+              proto = if storeFS then "virtiofs" else "9p";
+              socket = "store.sock";
               mountPoint = "/nix/.ro-store";
               readOnly = true;
             }
             {
               source = ".";
               tag = "workspace";
+              proto = if workspaceFS then "virtiofs" else "9p";
+              socket = "workspace.sock";
               mountPoint = "/workspace";
             }
           ];
@@ -81,6 +85,9 @@ in
 pkgs.writeShellApplication {
   name = "pi-microvm";
   text = ''
+    virtiofsd=${pkgs.virtiofsd}/bin/virtiofsd
+    workspaceFS=${pkgs.lib.boolToString workspaceFS}
+    storeFS=${pkgs.lib.boolToString storeFS}
     runner=${guest.config.microvm.declaredRunner}/bin/microvm-run
     ${builtins.readFile ./launch.sh}
   '';
