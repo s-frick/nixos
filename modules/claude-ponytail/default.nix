@@ -14,6 +14,7 @@ in
 {
   # Hooks lesen ../skills/ponytail/SKILL.md relativ zu sich selbst, daher ganzes Repo verlinken
   home.file = {
+    ".agents/skills/ponytail".source = "${ponytail-src}/skills/ponytail";
     ".claude/ponytail".source = ponytail-src;
   } // lib.genAttrs (map (s: ".claude/skills/${s}") skills) (p: {
     source = "${ponytail-src}/skills/${baseNameOf p}";

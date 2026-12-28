@@ -15,7 +15,8 @@ case $event in
   *) exit 0 ;;
 esac
 
-where="claude"
+app=${AGENT_APP:-Claude Code}
+where="$app"
 visible=0
 if [[ -n ${TMUX_PANE:-} ]]; then
   if [[ -n $state ]]; then
@@ -30,10 +31,10 @@ fi
 
 notify() {
   if command -v dms >/dev/null; then
-    dms notify "$1" "$2" --app "Claude Code" >/dev/null 2>&1 && return
+    dms notify "$1" "$2" --app "$app" >/dev/null 2>&1 && return
   fi
   if command -v notify-send >/dev/null; then
-    notify-send -a "Claude Code" "$1" "$2" && return
+    notify-send -a "$app" "$1" "$2" && return
   fi
   [[ -n ${TMUX_PANE:-} ]] && tmux display-message "$1: $2"
 }
