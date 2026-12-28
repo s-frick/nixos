@@ -79,3 +79,51 @@ je 100 Bash-Aufrufe, 10 grep-Suchen, 20 Schreib-/Editier-/Lesezyklen,
 verwendet unveränderte Quellen und bereits gebaute Artefakte. Die Zeit
 für Boot, Shutdown und Modellaufrufe geht nicht in die Messung ein.
 Der Host-Dateicache wird zwischen den Tests nicht geleert.
+
+## Mehrere Agents in einem Gast
+
+Ein primäres Git-Checkout mit eigenem .git-Verzeichnis und mindestens einem
+Commit mounten. Ein externer verlinkter Worktree allein reicht nicht aus.
+Host und Gast benötigen Git ab 2.48. Beim Anlegen mit --relative-paths
+aktiviert Git die Repository-Erweiterung worktreeRelativePaths. Ältere
+Git-Clients können dieses Repository anschließend nicht mehr öffnen.
+
+Im Gast zwei unabhängige Pi-Prozesse starten und einen davon anzeigen.
+
+```bash
+pi-agent start api
+pi-agent start tests
+pi-agent list
+pi-agent attach api
+```
+
+Mit Ctrl-g, dann d zur Gast-Shell zurückkehren. Beide Agents laufen weiter.
+Mit `pi-agent attach tests` wechseln. Die Tastenkombination gilt im Gast,
+der Host behält seinen eigenen tmux-Prefix. Die VM in einem Host-tmux-Fenster
+laufen lassen, wenn das äußere Terminal geschlossen werden soll.
+
+- `start api` erstellt den Branch pi/api vom aktuellen Commit des
+  Haupt-Checkouts. Optional beim ersten Start einen anderen Startpunkt
+  angeben, etwa `pi-agent start api main`. Uncommittete Dateien und
+  .env-Dateien des Haupt-Checkouts werden nicht kopiert.
+- Jeder Agent arbeitet in /workspace/.pi-worktrees/NAME. Build-Ausgaben
+  wie target/ liegen im jeweiligen Worktree. XDG_CACHE_HOME zeigt auf
+  /workspace/.pi-worktrees/.cache/NAME. Tools mit eigenen Cache-Pfaden
+  können weiterhin Ressourcen teilen.
+- Nach dem Beenden von Pi kann derselbe Name erneut gestartet werden.
+  Worktrees, Branches und Cache bleiben auch nach dem Herunterfahren
+  bestehen. Die Gast-Shell mit exit zu beenden stoppt alle Agents.
+  Chatverlauf wird nicht gespeichert. Die VM bleibt standardmäßig offline.
+- Vor dem Aufräumen Pi beenden, Änderungen sichern und aus dem Haupt-Checkout
+  etwa `git worktree remove .pi-worktrees/api` ausführen. Branch und Cache
+  bleiben dabei erhalten.
+- Alle Agents teilen Gastbenutzer, Git-Objekte, Refs, Home, Ports und
+  Netzwerk. Sie können auch in andere Worktrees schreiben. Für getrennte
+  Vertrauensbereiche separate VMs mit getrennten Klonen verwenden.
+
+Integrationstest mit temporärem Repository und zwei VM-Starts aus dem
+Flake-Verzeichnis nach `nix build .#pi-microvm` ausführen.
+
+```bash
+bash modules/pi/microvm/agents-test.sh ./result/bin/pi-microvm
+```

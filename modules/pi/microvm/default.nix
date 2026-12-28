@@ -1,6 +1,20 @@
 { pkgs, inputs, system, workspaceFS ? false, storeFS ? false }:
 let
   pi = inputs.pi-nix.packages.${system}.default;
+  agent = pkgs.writeShellApplication {
+    name = "pi-agent";
+    runtimeInputs = [ pkgs.git pkgs.tmux pi ];
+    text = ''
+      tmuxConfig=${pkgs.writeText "pi-guest.tmux.conf" ''
+        unbind C-b
+        set -g prefix C-g
+        bind C-g send-prefix
+        set -s extended-keys on
+        set -g default-terminal tmux-256color
+      ''}
+      ${builtins.readFile ./agent.sh}
+    '';
+  };
   guest = inputs.nixpkgs.lib.nixosSystem {
     inherit system;
     modules = [
@@ -41,7 +55,7 @@ let
         systemd.services.pi = {
           wantedBy = [ "multi-user.target" ];
           after = [ "systemd-user-sessions.service" ];
-          path = [ pi pkgs.git pkgs.ripgrep pkgs.fd pkgs.jq pkgs.bashInteractive ];
+          path = [ pi agent pkgs.tmux pkgs.git pkgs.ripgrep pkgs.fd pkgs.jq pkgs.bashInteractive ];
           environment.TERM = "xterm-256color";
           # QEMU exits on guest reboot (-no-reboot).
           unitConfig = {
@@ -74,6 +88,7 @@ let
               echo PI_MICROVM_OK
               exit
             fi
+            echo "Parallel agents: pi-agent start NAME | pi-agent attach NAME | pi-agent list"
             echo "Pi MicroVM | pi starts the agent | exit shuts down the guest"
             exec bash --noprofile --norc -i
           '';
