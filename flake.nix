@@ -89,7 +89,9 @@
 
       packages.${system} = {
         pi = inputs.pi-nix.packages.${system}.default;
-        pi-microvm = import ./modules/pi/microvm { inherit pkgs inputs system; };
+        pi-microvm-workspace = import ./modules/pi/microvm { inherit pkgs inputs system; workspaceFS = true; };
+        pi-microvm = import ./modules/pi/microvm { inherit pkgs inputs system; workspaceFS = true; storeFS = true; };
+        pi-microvm-9p = import ./modules/pi/microvm { inherit pkgs inputs system; };
         pi-web = import ./modules/pi/web.nix { inherit pkgs; };
         pi-shell = import ./modules/pi/shell.nix { inherit pkgs; };
         # === Add custom build target ===

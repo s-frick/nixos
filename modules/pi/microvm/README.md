@@ -16,7 +16,7 @@ nix build .#pi-microvm
 Der Gast startet eine Shell in /workspace. Dort prüft `pi --version`
 die Installation, `pi` öffnet den Agenten und `exit` beendet die VM.
 Der Smoke-Test prüft Pi 1.12.0, UID, Loopback als einziges Interface,
-fehlende Hostvariable und Nix-Daemon-Socket sowie Dateiaustausch über 9p.
+fehlende Hostvariable und Nix-Daemon-Socket sowie Dateiaustausch über den Projektmount.
 
 ## Entwicklung
 
@@ -44,3 +44,38 @@ nix develop -c "$launcher" --dev-path --network .
   Einen bereinigten Projektordner verwenden. Bei Git-Worktrees fehlt ggf.
   das außerhalb liegende Git-Verzeichnis. Der gesamte Nix Store ist
   lesbar und darf keine vertraulichen Inhalte enthalten.
+
+## VirtioFS und Vergleich mit 9p
+
+Der Standard in diesem Branch nutzt zwei lokale virtiofsd-Prozesse im
+Namespace-Modus, ohne sudo. Jeder Start verwendet ein eigenes temporäres
+Socket-Verzeichnis außerhalb des Projekts. Das Projekt nutzt den Cache-Modus
+`auto`, der schreibgeschützte Store `always`. Bei gleichzeitigen Änderungen
+vom Host kann die VM kurzzeitig alte Dateiinhalte sehen. Für den getesteten
+Host gelten UID 1000 und GID 100. Rootless User Namespaces sind erforderlich.
+Falls sie fehlen, explizit den 9p-Launcher wählen.
+
+| Flake-Paket | Projekt | Store |
+|---|---|---|
+| pi-microvm | VirtioFS | VirtioFS |
+| pi-microvm-workspace | VirtioFS | 9p |
+| pi-microvm-9p | 9p | 9p |
+
+Aus dem Flake-Verzeichnis mit Git, Python 3 und einer Nix-Toolchain
+(cargo, rustc und cc in Store-bin-Verzeichnissen im PATH) ausführen.
+
+```bash
+for package in pi-microvm-9p pi-microvm-workspace pi-microvm; do
+  out=$(nix build --no-link --print-out-paths ".#$package") || exit 1
+  echo "$package"
+  bash modules/pi/microvm/benchmark.sh "$out/bin/pi-microvm" || exit 1
+done
+```
+
+Jede Variante erhält ein temporäres Git-Repo mit 300 Rust-Modulen.
+Pi führt offline in derselben VM zwei Runden aus. Die Messung umfasst
+je 100 Bash-Aufrufe, 10 grep-Suchen, 20 Schreib-/Editier-/Lesezyklen,
+5 Git-Status/Diff-Paare und einen Cargo-Test. Der zweite Cargo-Test
+verwendet unveränderte Quellen und bereits gebaute Artefakte. Die Zeit
+für Boot, Shutdown und Modellaufrufe geht nicht in die Messung ein.
+Der Host-Dateicache wird zwischen den Tests nicht geleert.

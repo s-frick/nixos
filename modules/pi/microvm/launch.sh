@@ -26,6 +26,43 @@ while (($#)); do
   shift
 done
 [[ -r /dev/kvm && -w /dev/kvm ]] || { echo "KVM required" >&2; exit 1; }
+start_share() {
+  local socket=$1 source=$2 pid
+  shift 2
+  "$virtiofsd" --socket-path="$socket" --shared-dir="$source" \
+    --inode-file-handles=never --rlimit-nofile=0 "$@" &
+  pid=$!
+  daemons+=("$pid")
+  for ((i=0; i<200; i++)); do
+    [[ -S "$socket" ]] && return
+    kill -0 "$pid" || return 1
+    sleep 0.025
+  done
+  echo "Timed out waiting for $socket" >&2
+  return 1
+}
+
+run_guest() (
+  if "$smoke"; then set -- timeout 90 "$runner" "$@"; else set -- "$runner" "$@"; fi
+  if ! "$workspaceFS"; then exec "$@"; fi
+  project=$PWD
+  sockets=$(mktemp -d /tmp/pi-vfs.XXXXXXXX)
+  daemons=()
+  # shellcheck disable=SC2329 # called by EXIT trap
+  cleanup() {
+    for pid in "${daemons[@]}"; do kill "$pid" 2>/dev/null || true; done
+    wait || true
+    rm -rf "$sockets"
+  }
+  trap cleanup EXIT
+  cd "$sockets"
+  start_share workspace.sock "$project" --cache=auto
+  if "$storeFS"; then
+    start_share store.sock /nix/store --readonly --cache=always
+  fi
+  "$@"
+)
+
 if "$smoke"; then
   [[ $# == 0 && "$network" == false ]] || exit 2
   work=$(mktemp -d)
@@ -33,7 +70,7 @@ if "$smoke"; then
   cd "$work"
   echo pi-test > input
   export PI_HOST_CANARY=forbidden
-  timeout 90 "$runner" "${opts[@]}" -fw_cfg name=opt/io.systemd.credentials/pi.smoke,string=1
+  run_guest "${opts[@]}" -fw_cfg name=opt/io.systemd.credentials/pi.smoke,string=1
   grep -qx pi-ok output
   exit
 fi
@@ -45,4 +82,4 @@ if "$network"; then
   opts+=(-netdev "user,id=net0" -device "virtio-net-pci,netdev=net0")
 fi
 echo "Sharing $PWD read-write in the guest."
-exec "$runner" "${opts[@]}"
+run_guest "${opts[@]}"
