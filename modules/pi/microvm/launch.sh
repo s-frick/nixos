@@ -1,0 +1,48 @@
+opts=()
+smoke=false
+network=false
+while (($#)); do
+  case "$1" in
+    --network) network=true ;;
+    --smoke) smoke=true ;;
+    --dev-path)
+      paths=()
+      IFS=: read -ra entries <<< "$PATH"
+      for item in "${entries[@]}"; do
+        dir=$(realpath -e "$item") || continue
+        if [[ "$dir" =~ ^/nix/store/[a-z0-9]{32}-[a-zA-Z0-9+_.-]+/bin$ ]]; then
+          paths+=("$dir")
+        fi
+      done
+      if ((${#paths[@]})); then
+        devpath=$(IFS=:; echo "${paths[*]}")
+        opts+=(-fw_cfg "name=opt/io.systemd.credentials/pi.path,string=$devpath")
+      fi
+      ;;
+    --help) echo "pi-microvm [--network] [--dev-path] PROJECT | --smoke"; exit ;;
+    -*) echo "Unknown flag: $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+  shift
+done
+[[ -r /dev/kvm && -w /dev/kvm ]] || { echo "KVM required" >&2; exit 1; }
+if "$smoke"; then
+  [[ $# == 0 && "$network" == false ]] || exit 2
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  cd "$work"
+  echo pi-test > input
+  export PI_HOST_CANARY=forbidden
+  timeout 90 "$runner" "${opts[@]}" -fw_cfg name=opt/io.systemd.credentials/pi.smoke,string=1
+  grep -qx pi-ok output
+  exit
+fi
+[[ $# == 1 && -d "$1" ]] || { echo "Specify a project directory" >&2; exit 2; }
+cd -P -- "$1"
+case "$PWD" in /|/home|"$HOME"|/tmp|/nix|/nix/store) echo "Refusing broad share" >&2; exit 2 ;; esac
+if "$network"; then
+  echo "WARNING: unrestricted user networking, including LAN and host services." >&2
+  opts+=(-netdev "user,id=net0" -device "virtio-net-pci,netdev=net0")
+fi
+echo "Sharing $PWD read-write in the guest."
+exec "$runner" "${opts[@]}"
