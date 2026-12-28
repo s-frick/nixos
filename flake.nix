@@ -2,6 +2,10 @@
   description = "Multi-host NixOS + Home-Manager (one user)";
 
   inputs = {
+    microvm = {
+      url = "github:microvm-nix/microvm.nix/2439516f8a0021296b2ffc10d5cd67f984263ae8";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     pi-nix = {
       url = "github:sadjow/pi-nix/689c2a67743baa32e2d670437ee21244799bc9fa"; # 1.12.0
       inputs.nixpkgs.follows = "nixpkgs";
@@ -85,6 +89,7 @@
 
       packages.${system} = {
         pi = inputs.pi-nix.packages.${system}.default;
+        pi-microvm = import ./modules/pi/microvm { inherit pkgs inputs system; };
         pi-web = import ./modules/pi/web.nix { inherit pkgs; };
         pi-shell = import ./modules/pi/shell.nix { inherit pkgs; };
         # === Add custom build target ===
