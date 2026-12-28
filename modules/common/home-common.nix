@@ -10,6 +10,7 @@
     ../nvim
     ../graft
     ../agentflow
+    ../pi
     ../herdr
   ];
 
@@ -130,6 +131,7 @@
     ];
 
     extraConfig = ''
+      set -s extended-keys on
       set -a terminal-features "tmux-256color:RGB"
       set -sg escape-time 0
       set -g focus-events on

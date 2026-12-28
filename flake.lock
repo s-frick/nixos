@@ -327,6 +327,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-darwin": {
+      "locked": {
+        "lastModified": 1797947480,
+        "narHash": "sha256-69EC7TVVxw7qiewRNcHB+alapnM32C/CPWJJsv3GmgM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "259ae4a2cbbd8d2a49f6111f56912a95e7159438",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-26.05-darwin",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-lib": {
       "locked": {
         "lastModified": 1782614948,
@@ -374,6 +390,28 @@
         "type": "github"
       }
     },
+    "pi-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "nixpkgs-darwin": "nixpkgs-darwin"
+      },
+      "locked": {
+        "lastModified": 1798285871,
+        "narHash": "sha256-1pWuwUDHbktBAIoJCDJdu2KoMyghbWdXJKxP81HZshg=",
+        "owner": "sadjow",
+        "repo": "pi-nix",
+        "rev": "689c2a67743baa32e2d670437ee21244799bc9fa",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sadjow",
+        "repo": "pi-nix",
+        "rev": "689c2a67743baa32e2d670437ee21244799bc9fa",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "dank-greeter": "dank-greeter",
@@ -384,6 +422,7 @@
         "mangowc": "mangowc",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_3",
+        "pi-nix": "pi-nix",
         "sops-nix": "sops-nix",
         "zen-browser": "zen-browser"
       }

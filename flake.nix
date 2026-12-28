@@ -2,6 +2,10 @@
   description = "Multi-host NixOS + Home-Manager (one user)";
 
   inputs = {
+    pi-nix = {
+      url = "github:sadjow/pi-nix/689c2a67743baa32e2d670437ee21244799bc9fa"; # 1.12.0
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
@@ -79,18 +83,23 @@
         ];
       };
 
-      # === Add custom build target ===
-      packages.${system}.buildAll =
-        let
-          systems = builtins.attrValues self.nixosConfigurations;
-          toplevels = map (cfg: cfg.config.system.build.toplevel) systems;
-        in
-        pkgs.runCommand "build-all"
-          {
-            buildInputs = toplevels;
-          }
-          ''
-            mkdir -p $out
-          '';
+      packages.${system} = {
+        pi = inputs.pi-nix.packages.${system}.default;
+        pi-web = import ./modules/pi/web.nix { inherit pkgs; };
+        pi-shell = import ./modules/pi/shell.nix { inherit pkgs; };
+        # === Add custom build target ===
+        buildAll =
+          let
+            systems = builtins.attrValues self.nixosConfigurations;
+            toplevels = map (cfg: cfg.config.system.build.toplevel) systems;
+          in
+          pkgs.runCommand "build-all"
+            {
+              buildInputs = toplevels;
+            }
+            ''
+              mkdir -p $out
+            '';
+      };
     };
 }
