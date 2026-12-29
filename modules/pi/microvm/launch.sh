@@ -54,7 +54,6 @@ start_share() {
 
 run_guest() (
   if "$smoke"; then set -- timeout 90 "$runner" "$@"; else set -- "$runner" "$@"; fi
-  if ! "$workspaceFS"; then exec "$@"; fi
   project=$PWD
   sockets=$(mktemp -d /tmp/pi-vfs.XXXXXXXX)
   daemons=()
@@ -62,15 +61,39 @@ run_guest() (
   cleanup() {
     for pid in "${daemons[@]}"; do kill "$pid" 2>/dev/null || true; done
     wait || true
+    if [[ -n "${flowHook:-}" ]]; then
+      AGENT_APP="Pi VM" "$flowHook" end </dev/null || true
+    fi
     rm -rf "$sockets"
   }
   trap cleanup EXIT
-  cd "$sockets"
-  start_share workspace.sock "$project" --cache=auto
+  flowHook=""
+  if "$smoke" && "$codex"; then
+    flowHook=$fixtureHook
+    export PI_FLOW_LOG="$sockets/log"
+  elif [[ -n "${TMUX_PANE:-}" && -x "$HOME/.local/scripts/agent-hook" ]]; then
+    flowHook="$HOME/.local/scripts/agent-hook"
+  fi
+  if [[ -n "$flowHook" ]]; then
+    mkfifo "$sockets/flow.in" "$sockets/flow.out"
+    "$monitor" "$flowHook" < "$sockets/flow.out" &
+    daemons+=("$!")
+    set -- "$@" -chardev "pipe,id=flow,path=$sockets/flow" -device virtio-serial-pci \
+      -device "virtserialport,chardev=flow,name=pi.agentflow"
+  fi
+  if "$workspaceFS"; then
+    cd "$sockets"
+    start_share workspace.sock "$project" --cache=auto
+  fi
   if "$storeFS"; then
     start_share store.sock /nix/store --readonly --cache=always
   fi
   "$@"
+  if "$smoke" && "$codex"; then
+    grep -qx prompt "$sockets/log"
+    grep -qx stop "$sockets/log"
+    echo PI_AGENTFLOW_OK
+  fi
 )
 
 if "$smoke"; then
@@ -89,7 +112,7 @@ cd -P -- "$1"
 case "$PWD" in /|/home|"$HOME"|/tmp|/nix|/nix/store) echo "Refusing broad share" >&2; exit 2 ;; esac
 if "$network"; then
   echo "WARNING: unrestricted user networking, including LAN and host services." >&2
-  opts+=(-netdev "user,id=net0" -device "virtio-net-pci,netdev=net0")
+  opts+=(-fw_cfg "name=opt/io.systemd.credentials/pi.network,string=1" -netdev "user,id=net0" -device "virtio-net-pci,netdev=net0")
 fi
 echo "Sharing $PWD read-write in the guest."
 run_guest "${opts[@]}"

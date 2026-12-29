@@ -58,7 +58,7 @@ class Request(BaseHTTPRequestHandler):
                 or data.get("store") is not False or not isinstance(data.get("model"), str)):
             return self.send_error(400)
         if self.server == "--fixture":
-            return self.fixture()
+            return self.fixture(data)
         signal.alarm(900)
         try:
             token, account = credentials(self.server)
@@ -89,7 +89,7 @@ class Request(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
 
-    def fixture(self):
+    def fixture(self, data):
         self.stream_headers()
         item = dict(type="message", role="assistant", id="msg_test", content=[])
         part = dict(type="output_text", text="", annotations=[])
@@ -97,10 +97,29 @@ class Request(BaseHTTPRequestHandler):
             event = json.dumps(dict(type="response." + kind, **fields))
             self.wfile.write(("data: " + event + "\n\n").encode())
         emit("created", response={"id": "resp_test"})
+        tools = data.get("tools", [])
+        hosted = any(t.get("type") == "web_search" for t in tools)
+        content = json.dumps(data.get("input", []))
+        text = "PI_PROXY_OK"
+        if hosted:
+            text = "PI_SEARCH_RESULT"
+            emit("web_search_call.completed", output_index=0)
+        elif "PI_TEST_SEARCH" in content:
+            if "function_call_output" in content:
+                text = "PI_SEARCH_OK" if "PI_SEARCH_RESULT" in content else "PI_SEARCH_FAILED"
+            else:
+                call = dict(type="function_call", id="fc_fixture", call_id="call_fixture",
+                            name="web_search", arguments="")
+                emit("output_item.added", item=call, output_index=0)
+                call["arguments"] = json.dumps({"query": "example fixture", "provider": "openai"})
+                emit("function_call_arguments.done", arguments=call["arguments"], output_index=0)
+                emit("output_item.done", item=call, output_index=0)
+                emit("completed", response=dict(id="resp_test", status="completed", output=[call]))
+                return
         emit("output_item.added", item=item, output_index=0)
         emit("content_part.added", part=part, output_index=0, content_index=0)
-        emit("output_text.delta", delta="PI_PROXY_OK", output_index=0, content_index=0)
-        item["content"] = [dict(part, text="PI_PROXY_OK")]
+        emit("output_text.delta", delta=text, output_index=0, content_index=0)
+        item["content"] = [dict(part, text=text)]
         emit("output_item.done", item=item, output_index=0)
         emit("completed", response=dict(id="resp_test", status="completed", output=[item]))
 
