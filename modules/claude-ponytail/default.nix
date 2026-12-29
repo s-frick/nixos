@@ -1,11 +1,6 @@
 { pkgs, lib, config, ... }:
 let
-  ponytail-src = pkgs.fetchFromGitHub {
-    owner = "DietrichGebert";
-    repo = "ponytail";
-    rev = "14f133a35df6c6e629faaec19135c0aa79d05665";
-    hash = "sha256-d1sCTXWlJdKwUk5BwWA9oWDKb+MFMjPcEmYw3LActIA=";
-  };
+  ponytail-src = import ./source.nix { inherit pkgs; };
   skills = [ "ponytail" "ponytail-audit" "ponytail-debt" "ponytail-gain" "ponytail-help" "ponytail-review" ];
   claudeDir = "${config.home.homeDirectory}/.claude";
   hooksDir = "${claudeDir}/ponytail/hooks";

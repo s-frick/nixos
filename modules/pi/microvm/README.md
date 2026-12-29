@@ -153,15 +153,42 @@ sind unter /model auswählbar. Auch `pi-agent start api` nutzt den Proxy.
 - Alle Prozesse im Gast können über diesen Zugang Daten an OpenAI
   senden und das Kontingent verbrauchen. Es gibt keine Freigabe pro
   Anfrage oder Agent. Nur für vertrauenswürdige Projekte aktivieren.
-  Websuche, andere Provider und allgemeine Downloads werden damit
+  Andere Provider, direkte Seitenabrufe und allgemeine Downloads werden damit
   nicht freigeschaltet. Eine echte Anmeldung im Gast ist unnötig.
 - Keine Modellkosten für den Test. `--codex --smoke` verwendet einen
   separaten Launcher mit lokaler Antwort und ohne Host-Anmeldung. Der
   Test prüft zwei parallele Pi-Anfragen, einen gesperrten Pfad und
-  die fehlende Standardroute. Die Unit-Tests ersetzen HTTPS und Login
+  die fehlende Standardroute. Er prüft außerdem alle neun Skill-Dateien,
+  den Agentflow-Kanal und eine simulierte Websuche über die echte
+  Pi-Erweiterung. Die Unit-Tests ersetzen HTTPS und Login
   durch Testobjekte. Ein erfolgreicher Test bestätigt keinen Live-Login.
 
 ```bash
 ./result/bin/pi-microvm --codex --smoke
 python3.14 -B modules/pi/microvm/test_codex.py
 ```
+
+## Websuche, Skills und Agentflow
+
+- Offline wird keine Web-Erweiterung geladen.
+- Mit `--codex` nutzt `web_search` in pi-web-access 0.49.0 den vorhandenen
+  Codex-Proxy. Suchbegriffe gehen an OpenAI. Die VM erhält keinen direkten
+  Webzugriff. `fetch_content` und `source_check` sind deaktiviert.
+- Mit `--network` läuft die Web-Erweiterung mit ihren Standardeinstellungen.
+  Dabei sind externe Suchanbieter und direkte Seitenabrufe möglich. Der
+  Codex-Proxy ist in diesem Modus aus.
+- Alle Profile bekommen dieselben acht gepinnten Matt-Pocock-Skills wie
+  Home Manager sowie den Ponytail-Skill. Die Dateien stammen aus dem
+  Nix Store. Persönliche Skills, Claude-Hooks und andere Host-Konfigurationen
+  werden nicht importiert.
+- Den Launcher in einem Host-tmux-Fenster starten. Wenn
+  `~/.local/scripts/agent-hook` installiert ist, erhält dieses Fenster
+  den zusammengefassten Status aller Pi-Prozesse des Gasts. Der erste
+  laufende Auftrag setzt ●. Erst wenn alle fertig sind, meldet der
+  Host ✓ und benachrichtigt bei inaktivem Fenster. Rasch aufeinanderfolgende
+  Meldungen werden gedrosselt. Das Beenden der VM löscht den Status.
+- Ein separater VirtIO-Port sendet ausschließlich Statusmeldungen der
+  Gast-Erweiterung. Der Monitor akzeptiert nur numerische Prozess-IDs und
+  drei definierte Ereignisse. Weder tmux-Socket noch Host-Home sind
+  dafür eingebunden. Der Gast kann diesen Status beeinflussen. Bei einem
+  abrupt beendeten Agent kann er bis zum VM-Ende veraltet bleiben.
